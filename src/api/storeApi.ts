@@ -1,6 +1,9 @@
 import type { HomeProduct } from '../data/homeData'
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
+const defaultApiUrl = import.meta.env.PROD
+  ? 'https://organics-store-backend.onrender.com'
+  : 'http://localhost:5000'
+const API_BASE_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, '')
 
 export class StoreApiError extends Error {
   readonly status: number
