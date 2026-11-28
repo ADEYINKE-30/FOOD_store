@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: Poppins, ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #1b5e3b;
+  --color-primary-dark: #164d31;
+  --color-primary-light: #6bb252;
+  --color-secondary: #2d4a32;
+  --color-accent: #f5a623;
+  --color-body: #666666;
+  --color-heading: #333333;
+  --color-cream: #faf8f4;
+  --color-border: #ebe8e2;
+  --color-muted: #9a9a9a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply m-0 min-w-[320px] bg-cream font-sans text-base leading-relaxed text-body antialiased;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  a {
+    @apply text-heading no-underline;
+  }
+}
+
+#root {
+  min-height: 100vh;
+}
