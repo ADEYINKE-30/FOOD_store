@@ -3,10 +3,7 @@ import { ProductCard } from '../catalog/ProductCard'
 import { BlogCard } from '../content/BlogCard'
 import { useStore } from '../../context/useStore'
 import { blogPosts } from '../../data/blogData'
-import {
-  homeCategories,
-  sampleTestimonials,
-} from '../../data/homeData'
+import { homeCategories } from '../../data/homeData'
 
 function SectionHeading({
   eyebrow,
@@ -193,47 +190,6 @@ function FeaturedProductsSection() {
   )
 }
 
-function TestimonialsSection() {
-  return (
-    <section className="py-12 md:py-16">
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-12">
-        <SectionHeading
-          eyebrow="Customer stories"
-          title="Good food, shared"
-          description="Sample testimonials for the layout preview. These should be replaced with real, approved customer feedback before launch."
-        />
-        <div className="grid gap-5 md:grid-cols-3">
-          {sampleTestimonials.map((testimonial, index) => (
-            <figure className="rounded-2xl border border-border bg-white p-6 shadow-sm" key={testimonial.image}>
-              <div aria-label="Sample review" className="mb-4 flex gap-1 text-accent">
-                {Array.from({ length: 5 }, (_, star) => (
-                  <span aria-hidden="true" key={star}>★</span>
-                ))}
-                <span className="sr-only">Sample rating</span>
-              </div>
-              <blockquote className="min-h-20 leading-7 text-body">
-                “{testimonial.quote}”
-              </blockquote>
-              <figcaption className="mt-5 flex items-center gap-3 border-t border-border pt-4">
-                <img
-                  alt="Placeholder customer portrait"
-                  className="h-11 w-11 rounded-full object-cover"
-                  loading="lazy"
-                  src={testimonial.image}
-                />
-                <div>
-                  <p className="text-sm font-semibold text-heading">Sample customer {index + 1}</p>
-                  <p className="text-xs text-muted">Placeholder testimonial</p>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
 function CallToActionSection() {
   return (
     <section className="px-4 pb-12 sm:px-6 md:pb-16 lg:px-12">
@@ -289,7 +245,6 @@ export function HomePage() {
       <HeroSection />
       <CategorySection />
       <FeaturedProductsSection />
-      <TestimonialsSection />
       <BlogSection />
       <CallToActionSection />
     </main>

@@ -15,11 +15,6 @@ export interface HomeProduct {
   stock: number
 }
 
-export interface SampleTestimonial {
-  image: string
-  quote: string
-}
-
 export const homeCategories: HomeCategory[] = [
   { name: 'Fruits & Vegetables', slug: 'fruits-vegetables', image: '/images/category-thumb-1.jpg' },
   { name: 'Sweets & Pastries', slug: 'sweets-pastries', image: '/images/category-thumb-2.jpg' },
@@ -230,17 +225,3 @@ export const featuredProducts = catalogProducts.filter((product) =>
   featuredProductIds.has(product.id),
 )
 
-export const sampleTestimonials: SampleTestimonial[] = [
-  {
-    image: '/images/reviewer-1.jpg',
-    quote: 'I enjoy finding fresh produce and everyday favorites together in one place.',
-  },
-  {
-    image: '/images/reviewer-2.jpg',
-    quote: 'The variety makes it easy to plan meals and try something new each week.',
-  },
-  {
-    image: '/images/reviewer-3.jpg',
-    quote: 'A simple way to discover wholesome ingredients for the whole family.',
-  },
-]

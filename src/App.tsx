@@ -12,6 +12,7 @@ import { AdminUsersPage } from './components/admin/AdminUsersPage'
 import { CheckoutPage } from './components/store/CheckoutPage'
 import { CartPage } from './components/store/CartPage'
 import { AccountPage, OrderConfirmationPage, OrderHistoryPage } from './components/store/OrdersPage'
+import { CustomerAuthPage } from './components/store/CustomerAuthPage'
 import { WishlistPage } from './components/store/WishlistPage'
 import { AccountProfilePage } from './components/store/AccountProfilePage'
 import { useStore } from './context/useStore'
@@ -201,11 +202,21 @@ function AdminRoute({ children }: { children: ReactNode }) {
   return adminToken ? children : <Navigate to="/admin/login" replace />
 }
 
+function CustomerRoute({ children }: { children: ReactNode }) {
+  const { customer, customerLoading, customerToken } = useStore()
+  if (customerLoading) {
+    return <p className="py-16 text-center text-sm text-body">Loading your account…</p>
+  }
+  return customerToken && customer
+    ? children
+    : <Navigate to="/account/login" replace />
+}
+
 function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
-  const { cartCount, productsError, wishlistIds } = useStore()
+  const { cartCount, productsError, storeError, wishlistIds, clearStoreError } = useStore()
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -400,6 +411,16 @@ function App() {
           Could not load the product catalog: {productsError}
         </p>
       )}
+      {storeError && (
+        <button
+          className="w-full bg-red-50 px-4 py-3 text-center text-sm text-red-800"
+          onClick={clearStoreError}
+          role="alert"
+          type="button"
+        >
+          {storeError} (dismiss)
+        </button>
+      )}
 
       <Routes>
         <Route element={<HomePage />} path="/" />
@@ -407,12 +428,14 @@ function App() {
         <Route element={<ProductDetailsPage />} path="/products/:slug" />
         <Route element={<ProductsPage />} path="/category/:categorySlug" />
         <Route element={<CartPage />} path="/cart" />
-        <Route element={<CheckoutPage />} path="/checkout" />
-        <Route element={<OrderConfirmationPage />} path="/orders/:orderId" />
-        <Route element={<AccountPage />} path="/account" />
-        <Route element={<AccountProfilePage />} path="/account/profile" />
-        <Route element={<OrderHistoryPage />} path="/account/orders" />
-        <Route element={<WishlistPage />} path="/account/wishlist" />
+        <Route element={<CustomerRoute><CheckoutPage /></CustomerRoute>} path="/checkout" />
+        <Route element={<CustomerAuthPage mode="login" />} path="/account/login" />
+        <Route element={<CustomerAuthPage mode="register" />} path="/account/register" />
+        <Route element={<CustomerRoute><OrderConfirmationPage /></CustomerRoute>} path="/orders/:orderId" />
+        <Route element={<CustomerRoute><AccountPage /></CustomerRoute>} path="/account" />
+        <Route element={<CustomerRoute><AccountProfilePage /></CustomerRoute>} path="/account/profile" />
+        <Route element={<CustomerRoute><OrderHistoryPage /></CustomerRoute>} path="/account/orders" />
+        <Route element={<CustomerRoute><WishlistPage /></CustomerRoute>} path="/account/wishlist" />
         <Route element={<AdminLoginPage />} path="/admin/login" />
         <Route element={<AdminRoute><AdminProductsPage /></AdminRoute>} path="/admin/products" />
         <Route element={<AdminRoute><AdminOrdersPage /></AdminRoute>} path="/admin/orders" />

@@ -3,23 +3,38 @@ import { Link, useNavigate } from 'react-router'
 import { useStore } from '../../context/useStore'
 
 export function CheckoutPage() {
-  const { cartItems, placeOrder, products } = useStore()
+  const { cartItems, placeOrder, products, productsLoading, profile } = useStore()
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const items = cartItems.flatMap((line) => {
     const product = products.find((item) => item.id === line.productId)
     return product ? [{ ...line, product }] : []
   })
   const total = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
 
-  function submitOrder(event: FormEvent<HTMLFormElement>) {
+  if (productsLoading) {
+    return <p className="py-16 text-center text-sm text-body">Loading checkout…</p>
+  }
+
+  async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const order = placeOrder()
-    if (!order) {
-      setError('Your cart could not be checked. Return to your cart and try again.')
-      return
+    setError('')
+    setSubmitting(true)
+    const formData = new FormData(event.currentTarget)
+    try {
+      const order = await placeOrder({
+        phone: String(formData.get('phone') ?? ''),
+        deliveryAddress: String(formData.get('address') ?? ''),
+        city: String(formData.get('city') ?? ''),
+        postalCode: String(formData.get('postalCode') ?? ''),
+      })
+      navigate(`/orders/${order.id}`)
+    } catch (orderError) {
+      setError(orderError instanceof Error ? orderError.message : 'Unable to place your order.')
+    } finally {
+      setSubmitting(false)
     }
-    navigate(`/orders/${order.id}`)
   }
 
   if (items.length === 0) {
@@ -50,42 +65,36 @@ export function CheckoutPage() {
         </nav>
         <div className="mb-8">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">Almost there</p>
-          <h1 className="font-heading text-3xl font-bold text-heading sm:text-4xl">Checkout preview</h1>
+          <h1 className="font-heading text-3xl font-bold text-heading sm:text-4xl">Checkout</h1>
           <p className="mt-2 max-w-2xl text-body">
-            Review your sample order and enter test details to preview the order confirmation.
+            Review your order and confirm where it should be delivered.
           </p>
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <form className="rounded-2xl border border-border bg-white p-5 sm:p-7" onSubmit={submitOrder}>
-            <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-              <p className="font-semibold">Demo checkout only</p>
-              <p className="mt-1">
-                No payment is collected and no order is sent to a store. Use test details only; contact and delivery details are not saved.
-              </p>
+            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
+              <p className="font-semibold">Cash on delivery</p>
+              <p className="mt-1">Your order will be saved and sent to the store. Payment is due when it is delivered.</p>
             </div>
 
             <h2 className="font-heading text-lg font-semibold text-heading">Delivery details</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-heading" htmlFor="checkout-name">Full name</label>
-                <input
-                  autoComplete="name"
-                  className="w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                  id="checkout-name"
-                  name="name"
-                  required
-                />
+                <p className="text-sm text-body">
+                  Order for <span className="font-semibold text-heading">{profile.fullName}</span> ({profile.email})
+                </p>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-heading" htmlFor="checkout-email">Email address</label>
+                <label className="mb-1.5 block text-sm font-medium text-heading" htmlFor="checkout-phone">Phone number</label>
                 <input
-                  autoComplete="email"
+                  autoComplete="tel"
                   className="w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                  id="checkout-email"
-                  name="email"
+                  id="checkout-phone"
+                  name="phone"
+                  defaultValue={profile.phone}
                   required
-                  type="email"
+                  type="tel"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -95,6 +104,7 @@ export function CheckoutPage() {
                   className="w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                   id="checkout-address"
                   name="address"
+                  defaultValue={profile.deliveryAddress}
                   required
                 />
               </div>
@@ -105,6 +115,7 @@ export function CheckoutPage() {
                   className="w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                   id="checkout-city"
                   name="city"
+                  defaultValue={profile.city}
                   required
                 />
               </div>
@@ -115,6 +126,7 @@ export function CheckoutPage() {
                   className="w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                   id="checkout-postal"
                   name="postalCode"
+                  defaultValue={profile.postalCode}
                   required
                 />
               </div>
@@ -128,9 +140,10 @@ export function CheckoutPage() {
 
             <button
               className="mt-6 w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark sm:w-auto"
+              disabled={submitting}
               type="submit"
             >
-              Place demo order
+              {submitting ? 'Placing order…' : 'Place order'}
             </button>
           </form>
 
@@ -145,11 +158,11 @@ export function CheckoutPage() {
               ))}
             </ul>
             <div className="flex justify-between border-t border-border pt-4 font-semibold">
-              <span className="text-heading">Sample total</span>
+              <span className="text-heading">Order total</span>
               <span className="text-heading">${total.toFixed(2)}</span>
             </div>
             <p className="mt-4 text-xs leading-5 text-body">
-              Shipping and taxes are not included. Live pricing and order processing will be connected to the backend later.
+              Total reflects current product prices only; no delivery fee or tax has been added.
             </p>
           </aside>
         </div>

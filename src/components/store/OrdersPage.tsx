@@ -1,13 +1,14 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { getOrder, getOrders, type StoreOrder } from '../../api/storeApi'
 import { useStore } from '../../context/useStore'
-import type { DemoOrder } from '../../context/storeContext'
 
-function OrderSummary({ order }: { order: DemoOrder }) {
+function OrderSummary({ order }: { order: StoreOrder }) {
   return (
     <article className="rounded-2xl border border-border bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Demo order</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Order</p>
           <h2 className="mt-1 font-heading font-semibold text-heading">{order.id}</h2>
           <p className="mt-1 text-sm text-body">
             {new Date(order.placedAt).toLocaleString()}
@@ -35,7 +36,7 @@ function OrderSummary({ order }: { order: DemoOrder }) {
 }
 
 export function AccountPage() {
-  const { profile } = useStore()
+  const { logoutCustomer, profile } = useStore()
 
   return (
     <main className="min-h-[55vh] bg-cream py-10 md:py-14">
@@ -43,15 +44,14 @@ export function AccountPage() {
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">Customer area</p>
         <h1 className="font-heading text-3xl font-bold text-heading sm:text-4xl">My account</h1>
         <p className="mt-3 max-w-2xl leading-7 text-body">
-          {profile.fullName ? `Profile preview for ${profile.fullName}. ` : ''}
-          Sign-in is not connected yet. You can manage local demo profile details and view sample orders saved in this browser.
+          Welcome, {profile.fullName}. Manage your saved details and check the status of your orders.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Link
             className="inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark"
             to="/account/profile"
           >
-            Manage profile preview
+            Manage profile
           </Link>
           <Link
             className="inline-flex rounded-xl border border-primary px-5 py-3 text-sm font-semibold text-primary transition hover:bg-primary/5"
@@ -65,24 +65,13 @@ export function AccountPage() {
           >
             View wishlist
           </Link>
-          <Link
+          <button
             className="inline-flex rounded-xl border border-border px-5 py-3 text-sm font-semibold text-body transition hover:border-primary hover:text-primary"
-            to="/admin/products"
+            onClick={logoutCustomer}
+            type="button"
           >
-            Admin product preview
-          </Link>
-          <Link
-            className="inline-flex rounded-xl border border-border px-5 py-3 text-sm font-semibold text-body transition hover:border-primary hover:text-primary"
-            to="/admin/orders"
-          >
-            Admin orders preview
-          </Link>
-          <Link
-            className="inline-flex rounded-xl border border-border px-5 py-3 text-sm font-semibold text-body transition hover:border-primary hover:text-primary"
-            to="/admin/users"
-          >
-            Admin users preview
-          </Link>
+            Sign out
+          </button>
         </div>
       </div>
     </main>
@@ -90,7 +79,27 @@ export function AccountPage() {
 }
 
 export function OrderHistoryPage() {
-  const { orders } = useStore()
+  const { customerToken } = useStore()
+  const [orders, setOrders] = useState<StoreOrder[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getOrders(customerToken ?? '')
+      .then((loadedOrders) => {
+        if (active) setOrders(loadedOrders)
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : 'Unable to load your orders.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [customerToken])
 
   return (
     <main className="min-h-[60vh] bg-cream py-10 md:py-14">
@@ -107,18 +116,17 @@ export function OrderHistoryPage() {
           <h1 className="font-heading text-3xl font-bold text-heading sm:text-4xl">My orders</h1>
         </div>
 
-        <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-          These are demo orders stored in this browser only. They are not sent to a store and do not represent real purchases.
-        </p>
-
-        {orders.length > 0 ? (
+        {error && <p className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p>}
+        {loading ? (
+          <p className="py-12 text-center text-sm text-body">Loading your orders…</p>
+        ) : orders.length > 0 ? (
           <div className="space-y-4">
             {orders.map((order) => <OrderSummary key={order.id} order={order} />)}
           </div>
         ) : (
           <div className="rounded-2xl border border-border bg-white px-6 py-14 text-center">
             <h2 className="font-heading text-xl font-semibold text-heading">No orders yet</h2>
-            <p className="mt-2 text-sm text-body">Your demo order history will appear here after checkout.</p>
+            <p className="mt-2 text-sm text-body">Your order history will appear here after checkout.</p>
             <Link
               className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark"
               to="/products"
@@ -134,15 +142,52 @@ export function OrderHistoryPage() {
 
 export function OrderConfirmationPage() {
   const { orderId } = useParams()
-  const { orders } = useStore()
-  const order = orders.find((item) => item.id === orderId)
+  const { customerToken } = useStore()
+  const [order, setOrder] = useState<StoreOrder | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    if (!orderId) {
+      return
+    }
+    getOrder(customerToken ?? '', orderId)
+      .then((loadedOrder) => {
+        if (!active) return
+        setOrder(loadedOrder)
+        setError('')
+        setLoadedOrderId(orderId)
+      })
+      .catch((loadError: unknown) => {
+        if (!active) return
+        setOrder(null)
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load this order.')
+        setLoadedOrderId(orderId)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [customerToken, orderId])
+
+  if (!orderId) {
+    return <p className="py-16 text-center text-sm text-body">Order reference is missing.</p>
+  }
+
+  if (loading || loadedOrderId !== orderId) {
+    return <p className="py-16 text-center text-sm text-body">Loading order details…</p>
+  }
 
   if (!order) {
     return (
       <main className="flex min-h-[55vh] flex-col items-center justify-center px-4 py-16 text-center">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Order details</p>
         <h1 className="mt-2 font-heading text-3xl font-bold text-heading">Order not found</h1>
-        <p className="mt-2 text-body">This demo order is not saved in the current browser.</p>
+        <p className="mt-2 text-body">{error || 'This order could not be found in your account.'}</p>
         <Link
           className="mt-6 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark"
           to="/account/orders"
@@ -158,10 +203,10 @@ export function OrderConfirmationPage() {
       <div className="mx-auto max-w-[800px] px-4 sm:px-6">
         <div className="mb-7 rounded-2xl border border-primary/20 bg-white p-6 text-center shadow-sm sm:p-9">
           <div aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-2xl text-primary">✓</div>
-          <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-primary">Demo checkout complete</p>
-          <h1 className="mt-2 font-heading text-3xl font-bold text-heading">Your preview order is recorded</h1>
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-primary">Order placed</p>
+          <h1 className="mt-2 font-heading text-3xl font-bold text-heading">Your order is confirmed</h1>
           <p className="mt-2 text-sm leading-6 text-body">
-            This is a local demo only. No payment was taken and the order was not sent to a store.
+            Your order has been sent to the store. Payment is due on delivery.
           </p>
           <p className="mt-5 text-sm text-body">Order reference</p>
           <p className="font-heading text-lg font-semibold text-heading">{order.id}</p>

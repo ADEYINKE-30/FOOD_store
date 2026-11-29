@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { useStore } from '../../context/useStore'
 
 export function CartPage() {
-  const { cartItems, products, updateQuantity, removeFromCart, clearCart } = useStore()
+  const { cartItems, products, productsLoading, updateQuantity, removeFromCart, clearCart } = useStore()
   const items = cartItems.flatMap((line) => {
     const product = products.find((item) => item.id === line.productId)
     return product ? [{ ...line, product }] : []
@@ -11,6 +11,10 @@ export function CartPage() {
     (total, line) => total + line.product.price * line.quantity,
     0,
   )
+
+  if (productsLoading) {
+    return <p className="py-16 text-center text-sm text-body">Loading your cart…</p>
+  }
 
   if (items.length === 0) {
     return (
@@ -126,7 +130,7 @@ export function CartPage() {
               <span className="font-semibold text-heading">${subtotal.toFixed(2)}</span>
             </div>
             <p className="mt-4 text-xs leading-5 text-body">
-              Shipping and taxes are not included in this demo.
+              No delivery fee or tax has been added to this order total.
             </p>
             <Link
               className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark"
@@ -140,9 +144,6 @@ export function CartPage() {
             >
               Continue shopping
             </Link>
-            <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-              Preview cart: prices are sample values and are not a live quote.
-            </p>
           </aside>
         </div>
       </div>

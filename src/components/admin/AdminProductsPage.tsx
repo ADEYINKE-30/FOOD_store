@@ -47,7 +47,7 @@ function toFormState(product: HomeProduct): ProductFormState {
 }
 
 export function AdminProductsPage() {
-  const { products, addProduct, updateProduct, deleteProduct, setAdminToken } = useStore()
+  const { products, productsLoading, addProduct, updateProduct, deleteProduct, setAdminToken } = useStore()
   const navigate = useNavigate()
   const [form, setForm] = useState<ProductFormState>(emptyForm)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -129,7 +129,7 @@ export function AdminProductsPage() {
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-body">
           <Link className="transition hover:text-primary" to="/">Home</Link>
           <span aria-hidden="true" className="px-2">/</span>
-          <Link className="transition hover:text-primary" to="/account">My account</Link>
+          <Link className="transition hover:text-primary" to="/admin/products">Store management</Link>
           <span aria-hidden="true" className="px-2">/</span>
           <span aria-current="page" className="text-heading">Admin products</span>
         </nav>
@@ -141,10 +141,10 @@ export function AdminProductsPage() {
           </div>
           <div className="flex flex-wrap gap-4">
             <Link className="text-sm font-semibold text-primary transition hover:text-primary-dark" to="/admin/users">
-              Demo users →
+              Customers →
             </Link>
             <Link className="text-sm font-semibold text-primary transition hover:text-primary-dark" to="/admin/orders">
-              Demo orders →
+              Orders →
             </Link>
             <Link className="text-sm font-semibold text-primary transition hover:text-primary-dark" to="/products">
               Customer catalog →
@@ -161,10 +161,6 @@ export function AdminProductsPage() {
             </button>
           </div>
         </div>
-
-        <p className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
-          Product changes are saved to the connected database. Orders and user management are still local demo features.
-        </p>
 
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-border bg-white p-5">
@@ -297,6 +293,7 @@ export function AdminProductsPage() {
               <span className="text-sm text-body">{products.length} items</span>
             </div>
             <div className="space-y-3">
+              {productsLoading && <p className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-body">Loading products…</p>}
               {products.map((product) => (
                 <article
                   className="grid grid-cols-[64px_minmax(0,1fr)] gap-3 rounded-2xl border border-border bg-white p-4 sm:grid-cols-[76px_minmax(0,1fr)_auto] sm:items-center"
@@ -357,7 +354,7 @@ export function AdminProductsPage() {
                   </div>
                 </article>
               ))}
-              {products.length === 0 && (
+              {!productsLoading && products.length === 0 && (
                 <div className="rounded-2xl border border-border bg-white p-10 text-center text-sm text-body">
                   No products are in the catalog. Add one using the form.
                 </div>
